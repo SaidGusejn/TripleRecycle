@@ -1,17 +1,19 @@
-name: APK
+name: build
 on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip
-        run: if [ -f troinaya-korzina.zip ]; then unzip -o troinaya-korzina.zip; fi
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: 17}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.7'}
-      - run: gradle assembleDebug --no-daemon
+      - run: |
+          if ls *.zip; then unzip -o '*.zip' -d src; cd src; fi
+          f=$(find . -name settings.gradle | head -1)
+          if [ -z "$f" ]; then echo "Нет settings.gradle"; find . -maxdepth 3; exit 1; fi
+          cd "$(dirname "$f")"
+          gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
-        with: {name: troinaya-korzina-apk, path: app/build/outputs/apk/debug/*.apk}
-        
+        with: {name: apk, path: '**/build/outputs/apk/debug/*.apk'}
